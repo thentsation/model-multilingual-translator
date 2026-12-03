@@ -1,0 +1,15 @@
+# The workload of benchmarks/ports (telvax/telvax#408): the English sentences of a file, one per line, translated to
+# Spanish, end to end (the model is loaded in the run).
+#   tvpm run bench sentences.txt
+from marian.translate import load, translate
+from sanitizer import sanitize_text
+
+fn main(sentences: Text) -> Result[Text, Text]:
+    let t = load(std.path.join(std.env.get("MODELS_DIR").unwrap_or("models"), "opus-mt-en-es"))?
+    var n = 0
+    for line in std.fs.read(sentences)?.lines():
+        let text = sanitize_text(line)
+        if not text.is_empty():
+            translate(t, text)?
+            n = n + 1
+    Ok(f"{n} sentences translated")
