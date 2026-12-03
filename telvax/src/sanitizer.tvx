@@ -1,0 +1,3 @@
+# src/services/text_sanitizer.py: the angle brackets of the text are removed, then its ends are trimmed.
+fn sanitize_text(text: Text) -> Text:
+    text.replace("<", "").replace(">", "").trim()

@@ -1,0 +1,4 @@
+# src/storage/file_storage.py: every translation is appended to translations.txt, in the same three lines.
+fn save_translation(original: Text, translated: Text, language: Text, path: Text = "translations.txt") -> Result[(), Text]:
+    let before = std.fs.read(path) if std.fs.exists(path) else Ok("")
+    std.fs.write(path, before? + f"Language: {language}\nOriginal Text: {original}\nTranslated Text: {translated}\n\n")

@@ -1,0 +1,11 @@
+from storage import save_translation
+
+fn test_a_translation_is_appended_in_three_lines():
+    let path = "storage_test_translations.txt"
+    save_translation("Hello", "Hola", "English to Spanish", path).unwrap()
+    save_translation("Bye", "Adios", "English to Spanish", path).unwrap()
+    assert_eq(
+        std.fs.read(path).unwrap(),
+        "Language: English to Spanish\nOriginal Text: Hello\nTranslated Text: Hola\n\nLanguage: English to Spanish\nOriginal Text: Bye\nTranslated Text: Adios\n\n",
+    )
+    std.fs.remove(path).unwrap()

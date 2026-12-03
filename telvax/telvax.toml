@@ -1,0 +1,9 @@
+[package]
+name = "multilingual_translator"
+version = "0.1.0"
+edition = "2026"
+description = "Multilingual translator: the Telvax version of this repository (MarianMT models on ONNX, behind a service)"
+entry = "src/main.tvx"
+
+[dependencies]
+marian = "^0.1"

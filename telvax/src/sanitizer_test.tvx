@@ -1,0 +1,7 @@
+from sanitizer import sanitize_text
+
+fn test_brackets_are_removed_and_the_ends_trimmed():
+    assert_eq(sanitize_text("  <b>Hello</b>  "), "bHello/b")
+
+fn test_only_brackets_leave_nothing():
+    assert_eq(sanitize_text(" <> "), "")

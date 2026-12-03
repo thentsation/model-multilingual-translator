@@ -1,0 +1,71 @@
+# The app of src/app.py and the workflow of src/services/translation_workflow.py, in place of Streamlit: a page and
+# POST /translate with `text` and `language` (a name of the six pairs), sanitized, translated and saved. The models
+# are exported with Optimum into MODELS_DIR/opus-mt-<pair> (telvax-onnx build).
+#   telvax serve src/main.tvx --port 8501
+from std.http import Status
+from marian.translate import load, translate, Translator
+from languages import pairs
+from sanitizer import sanitize_text
+from storage import save_translation
+
+serve:
+    on_start: [warm_up]
+
+# A model is loaded the first time its pair is asked for and kept, as the in-process cache of translation_model.py.
+let LOADED: Map[Text, Translator] = std.map.new()
+
+fn models_dir() -> Text:
+    std.env.get("MODELS_DIR").unwrap_or("models")
+
+fn warm_up() -> Result[(), Text]:
+    std.io.println("translator ready")
+    Ok(())
+
+fn translator_for(pair: Text) -> Result[Translator, Text]:
+    match LOADED.get(pair):
+        case Some(t):
+            Ok(t)
+        case None:
+            let t = load(std.path.join(models_dir(), f"opus-mt-{pair}"))?
+            LOADED.insert(pair, t)
+            Ok(t)
+
+type TranslateRequest:
+    text: Text
+    language: Text
+
+type TranslateResponse:
+    translation: Text
+
+@endpoint(POST, "/translate")
+fn translate_text(request: TranslateRequest) -> Result[TranslateResponse, Status]:
+    let text = sanitize_text(request.text)
+    if text.is_empty():
+        return Err(Status.Unprocessable("Please enter a valid text to translate."))
+    match pairs().get(request.language):
+        case None:
+            Err(Status.Unprocessable(f"unsupported language: {request.language}"))
+        case Some(pair):
+            match translator_for(pair):
+                case Err(e):
+                    Err(Status.Internal(e))
+                case Ok(t):
+                    match translate(t, text):
+                        case Err(e):
+                            Err(Status.Internal(e))
+                        case Ok(out):
+                            match save_translation(text, out, request.language):
+                                case Err(e):
+                                    Err(Status.Internal(e))
+                                case Ok(_):
+                                    Ok(TranslateResponse(translation: out))
+
+@endpoint(GET, "/languages")
+fn languages() -> Result[List[Text], Text]:
+    var names = pairs().keys()
+    names.sort()
+    Ok(names)
+
+@endpoint(GET, "/readyz")
+fn ready() -> Result[Text, Text]:
+    Ok("ready")

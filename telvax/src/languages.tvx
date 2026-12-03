@@ -1,0 +1,10 @@
+# src/services/translation_service.py: the six pairs the app offers; the model of each is the folder models/opus-mt-<pair>.
+fn pairs() -> Map[Text, Text]:
+    {
+        "English to Spanish": "en-es",
+        "Spanish to English": "es-en",
+        "French to English": "fr-en",
+        "English to French": "en-fr",
+        "German to English": "de-en",
+        "English to German": "en-de",
+    }
